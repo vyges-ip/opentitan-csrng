@@ -14,7 +14,7 @@
     "digital"
   ],
   "created": "2026-04-19T06:12:06Z",
-  "updated": "2026-04-19T06:12:06Z",
+  "updated": "2026-12-06T22:09:23Z",
   "source": {
     "type": "git",
     "url": "https://github.com/lowRISC/opentitan",
@@ -54,7 +54,7 @@
       "direction": "slave",
       "protocol": "TL-UL",
       "port": "tl_i",
-      "width": 32,
+      "width": 109,
       "description": "TileLink host-to-device interface"
     },
     {
@@ -62,32 +62,107 @@
       "direction": "master",
       "protocol": "TL-UL",
       "port": "tl_o",
-      "width": 32,
+      "width": 66,
       "description": "TileLink device-to-host interface"
-    },
-    {
-      "type": "custom",
-      "direction": "output",
-      "protocol": "csrng_reg2hw_t",
-      "port": "reg2hw",
-      "width": 1,
-      "description": "Register-to-hardware interface for write operations"
-    },
-    {
-      "type": "custom",
-      "direction": "input",
-      "protocol": "csrng_hw2reg_t",
-      "port": "hw2reg",
-      "width": 1,
-      "description": "Hardware-to-register interface for read operations"
     },
     {
       "type": "interrupt",
       "direction": "output",
-      "protocol": "logic",
-      "port": "intg_err_o",
+      "protocol": "level",
+      "port": "intr_cs_cmd_req_done_o",
       "width": 1,
-      "description": "Integrity error output signal"
+      "description": "Asserted when a command request is completed, or when a CSRNG instance halted via INT_STATE_HALT has quiesced. (event interrupt)"
+    },
+    {
+      "type": "interrupt",
+      "direction": "output",
+      "protocol": "level",
+      "port": "intr_cs_entropy_req_o",
+      "width": 1,
+      "description": "Asserted when an instantiate or reseed command requiring entropy is blocked because no seed is available. (event interrupt)"
+    },
+    {
+      "type": "interrupt",
+      "direction": "output",
+      "protocol": "level",
+      "port": "intr_cs_hw_inst_exc_o",
+      "width": 1,
+      "description": "Asserted when a hardware-attached CSRNG instance encounters a command exception (event interrupt)"
+    },
+    {
+      "type": "interrupt",
+      "direction": "output",
+      "protocol": "level",
+      "port": "intr_cs_fatal_err_o",
+      "width": 1,
+      "description": "Asserted when a FIFO error or a fatal alert occurs. Check the !!ERR_CODE register to get more information. (event interrupt)"
+    },
+    {
+      "name": "alerts",
+      "type": "alert",
+      "protocol": "prim_alert",
+      "description": "Alert senders: recov_alert, fatal_alert",
+      "signals": [
+        {
+          "name": "alert_rx_i",
+          "direction": "input",
+          "width": 8
+        },
+        {
+          "name": "alert_tx_o",
+          "direction": "output",
+          "width": 4
+        }
+      ]
+    },
+    {
+      "name": "csrng_cmd",
+      "type": "signal",
+      "protocol": "csrng_pkg::csrng",
+      "description": "req_rsp rsp",
+      "signals": [
+        {
+          "name": "csrng_cmd_i",
+          "direction": "input",
+          "width": 68
+        },
+        {
+          "name": "csrng_cmd_o",
+          "direction": "output",
+          "width": 270
+        }
+      ]
+    },
+    {
+      "name": "entropy_src_hw_if",
+      "type": "signal",
+      "protocol": "entropy_src_pkg::entropy_src_hw_if",
+      "description": "req_rsp req",
+      "signals": [
+        {
+          "name": "entropy_src_hw_if_i",
+          "direction": "input",
+          "width": 386
+        },
+        {
+          "name": "entropy_src_hw_if_o",
+          "direction": "output",
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "lc_hw_debug_en",
+      "type": "signal",
+      "protocol": "lc_ctrl_pkg::lc_tx",
+      "description": "uni rcv",
+      "signals": [
+        {
+          "name": "lc_hw_debug_en_i",
+          "direction": "input",
+          "width": 4
+        }
+      ]
     }
   ],
   "parameters": [
@@ -191,29 +266,78 @@
   },
   "dependencies": [
     {
-      "name": "prim_assert",
-      "type": "library",
-      "description": "Assertion library for design verification"
+      "name": "opentitan-aes",
+      "type": "ip",
+      "fileset": "rtl"
     },
     {
-      "name": "tlul_pkg",
-      "type": "library",
-      "description": "TileLink utility package"
+      "name": "opentitan-entropy-src",
+      "type": "ip",
+      "fileset": "lowrisc:ip:entropy_src_pkg"
     },
     {
-      "name": "csrng_reg_pkg",
-      "type": "library",
-      "description": "CSRNG register package"
+      "name": "opentitan-lc-ctrl",
+      "type": "ip",
+      "fileset": "lowrisc:ip:lc_ctrl_pkg"
     },
     {
-      "name": "prim_reg_we_check",
-      "type": "library",
-      "description": "Primitive for write enable checks"
+      "name": "opentitan-otp-ctrl",
+      "type": "ip",
+      "fileset": "lowrisc:ip:otp_ctrl_pkg"
     },
     {
-      "name": "tlul_adapter_reg",
-      "type": "core",
-      "description": "TileLink register adapter"
+      "name": "opentitan-prim",
+      "type": "ip",
+      "fileset": "lowrisc:prim:assert"
+    },
+    {
+      "name": "opentitan-prim",
+      "type": "ip",
+      "fileset": "lowrisc:prim:count"
+    },
+    {
+      "name": "opentitan-prim",
+      "type": "ip",
+      "fileset": "lowrisc:prim:edge_detector"
+    },
+    {
+      "name": "opentitan-prim",
+      "type": "ip",
+      "fileset": "lowrisc:prim:lc_sync"
+    },
+    {
+      "name": "opentitan-prim",
+      "type": "ip",
+      "fileset": "lowrisc:prim:mubi"
+    },
+    {
+      "name": "opentitan-prim",
+      "type": "ip",
+      "fileset": "lowrisc:prim:onehot"
+    },
+    {
+      "name": "opentitan-prim",
+      "type": "ip",
+      "fileset": "lowrisc:prim:sparse_fsm"
+    },
+    {
+      "name": "opentitan-prim",
+      "type": "ip",
+      "fileset": "rtl"
+    },
+    {
+      "name": "opentitan-tlul",
+      "type": "ip",
+      "fileset": "lowrisc:tlul:headers"
+    },
+    {
+      "name": "opentitan-tlul",
+      "type": "ip",
+      "fileset": "rtl"
+    },
+    {
+      "name": "lowrisc:virtual_constants:top_pkg",
+      "type": "virtual"
     }
   ],
   "test": {
@@ -1360,5 +1484,48 @@
         }
       ]
     }
-  ]
+  ],
+  "filesets": {
+    "rtl": {
+      "type": "rtl",
+      "files": [
+        "rtl/csrng_reg_top.sv",
+        "rtl/csrng_main_sm.sv",
+        "rtl/csrng_state_db.sv",
+        "rtl/csrng_cmd_stage.sv",
+        "rtl/csrng_block_encrypt.sv",
+        "rtl/csrng_ctr_drbg.sv",
+        "rtl/csrng_core.sv",
+        "rtl/csrng.sv"
+      ],
+      "depends": [
+        "lowrisc:virtual_constants:top_pkg",
+        "opentitan-prim",
+        "lowrisc:prim:count",
+        "lowrisc:prim:edge_detector",
+        "lowrisc:prim:assert",
+        "lowrisc:prim:lc_sync",
+        "lowrisc:prim:mubi",
+        "lowrisc:prim:onehot",
+        "lowrisc:prim:sparse_fsm",
+        "opentitan-tlul",
+        "opentitan-aes",
+        "lowrisc:ip:otp_ctrl_pkg",
+        "lowrisc:ip:csrng_pkg"
+      ]
+    },
+    "lowrisc:ip:csrng_pkg": {
+      "type": "rtl",
+      "files": [
+        "rtl/csrng_reg_pkg.sv",
+        "rtl/csrng_pkg.sv"
+      ],
+      "depends": [
+        "lowrisc:tlul:headers",
+        "lowrisc:ip:lc_ctrl_pkg",
+        "lowrisc:ip:entropy_src_pkg"
+      ]
+    }
+  },
+  "top_module": "csrng"
 }
